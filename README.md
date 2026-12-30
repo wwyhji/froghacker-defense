@@ -9,10 +9,36 @@
 [![检测规则](https://img.shields.io/badge/检测规则-63-brightgreen.svg)]()
 [![OWASP](https://img.shields.io/badge/OWASP-LLM%20Top%2010%20%2B%20ASI-brightgreen.svg)]()
 [![零依赖](https://img.shields.io/badge/依赖-纯标准库-important.svg)]()
+[![Release](https://img.shields.io/badge/release-v0.3.0-blue.svg)](https://github.com/wwyhji/froghacker-defense/releases)
 
 响应 2026 全球「AI 防御」需求，开源蛙客平台的**防御端（蓝队）**：既**防御 AI 系统本身**（Security for AI，对齐 OWASP），也提供**防御网络攻击**的常规基座（先敌防御 + human-on-the-loop）。
 
 </div>
+
+## English
+
+**AI defense (blue team), two directions: Security-for-AI and AI-for-Security.**
+
+- **63 readable `detect_*` rules across 8 domains** (AD attack, AI security, ICS, mobile, wireless, Windows, blue team, web) — AI rules aligned with **OWASP LLM Top 10 (2025)** and the Agentic Security Initiative (ASI), mapped to MITRE ATT&CK tactics.
+- **Modules**: unified `DetectionEngine`, honeypot (7 types), IDS rule generator, firewall baseline, hardening audit, threat hunting, preemptive scan, dynamic defense, FIM, honeytokens, lightweight YARA matcher, SOAR playbooks.
+- **Self-verifying benchmark**: every rule must hit an auto-generated positive event from its own `SIGNATURE` and stay silent on 8 benign events; 6 real-attack IOCs (Sigma / ATT&CK-sourced) must hit their target rule and no other.
+- **Pure Python standard library**, zero third-party dependencies.
+
+```python
+from tools.blueteam import DetectionEngine
+
+e = DetectionEngine()
+print(e.rule_count())  # 63
+alerts = e.scan({"event_code": "4662", "raw": "DRSUAPI replication"})
+for a in alerts:
+    print(a.attack_type, a.severity)
+```
+
+```bash
+python -m tools.blueteam.defense_benchmark   # rules 63/63 + real attacks 6/6
+```
+
+Apache-2.0. Patent-protected mathematical engines (homology / Petri / causality / FCA) are intentionally stripped — see [NOTICE](./NOTICE).
 
 ## 这是什么
 
