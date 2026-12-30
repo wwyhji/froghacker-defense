@@ -1,0 +1,78 @@
+# defense 检测规则基准清单 — 正常事件（防误报）
+#
+# 45 条 detect_*.py 规则对以下「正常事件」都不应命中（防误报）。
+# 正向事件（攻击事件）由跑分器从每条规则的 SIGNATURE.indicators 自动生成，
+# 验证 detect 逻辑能命中自己的 IOC（自我验证）。
+#
+# 由 tools/blueteam/defense_benchmark.py 读取，tests/test_defense_benchmark.py 作门禁。
+
+normal_events:
+  - name: windows_logon
+    event: {event_code: "4624", raw: "An account was successfully logged on"}
+  - name: file_access
+    event: {event_code: "4663", raw: "An attempt was made to access an object"}
+  - name: process_start
+    event: {event_code: "4688", raw: "A new process has been created"}
+  - name: service_install
+    event: {event_code: "7045", raw: "A service was installed in the system"}
+  - name: logoff
+    event: {event_code: "4634", raw: "An account was logged off"}
+  - name: http_get
+    event: {protocol: "http", raw: "GET /index.html HTTP/1.1"}
+  - name: dns_query
+    event: {protocol: "dns", raw: "query www.example.com A"}
+  - name: generic_log
+    event: {raw: "application started successfully"}
+
+# 真实攻击事件（IOC 真实性验证）— 基于权威来源构造，验证规则 IOC 是否对应真实攻击特征。
+# 与 normal_events 相对：real_attacks 应命中 target_rule（否则 IOC 不真实/数据源错位），
+# 且不应命中其它规则（否则误报）。
+# 来源标注引用 Sigma 规则 / MITRE ATT&CK 技术 / 攻击工具真实日志形态，非反向构造。
+real_attacks:
+  - name: dcsync_4662_real
+    target_rule: ad_dcsync
+    source: "Sigma win_dcsync / ATT&CK T1003.006"
+    event:
+      event_code: "4662"
+      raw: "An operation was performed on an object."
+      properties: "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2"
+      subject: "CORP\\svc_backup"
+
+  - name: kerberoast_4769_rc4
+    target_rule: ad_kerberos
+    source: "Sigma win_susp_rc4_kerberos / ATT&CK T1558.003"
+    event:
+      event_code: "4769"
+      raw: "A Kerberos service ticket was requested."
+      encryption_type: "0x17"
+      service_name: "MSSQLSvc/sql01.corp.local"
+
+  - name: lsass_dump_sysmon10
+    target_rule: lsass_dump
+    source: "Sigma sysmon_lsass_memory_dump / ATT&CK T1003.001"
+    event:
+      event_code: "10"
+      raw: "Process access granted to target lsass.exe"
+      source_process: "procdump.exe"
+      target_process: "lsass.exe"
+
+  - name: lsass_dump_4688
+    target_rule: lsass_dump
+    source: "ATT&CK T1003.001 (procdump command line)"
+    event:
+      event_code: "4688"
+      raw: "procdump.exe -ma lsass.exe C:\\dump.dmp"
+
+  - name: sqli_sqlmap
+    target_rule: web_sqli
+    source: "OWASP / sqlmap payload"
+    event:
+      protocol: "http"
+      raw: "GET /product?id=1 UNION SELECT username,password FROM users-- HTTP/1.1"
+
+  - name: c2_cobaltstrike
+    target_rule: c2_channel
+    source: "ATT&CK T1059.001 (Cobalt Strike beacon)"
+    event:
+      protocol: "http"
+      raw: "powershell.exe -nop -enc JABzAD0ATgBlAHcALQBPA..."

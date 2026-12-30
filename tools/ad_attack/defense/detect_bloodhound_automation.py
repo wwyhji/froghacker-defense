@@ -6,6 +6,8 @@ Domain: ad_attack / bloodhound_automation
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 # Detection signature — 真实 IOC
 SIGNATURE = {
     "attack_type": "bloodhound_automation",
@@ -34,7 +36,7 @@ def detect(event: dict) -> bool:
 
     # 强特征：关键词 / 协议 / 字段
     text = " ".join(str(v).lower() for v in event.values())
-    soft = any(k.lower() in text for k in ind.get("keywords", []))
+    soft = keyword_hit(ind.get("keywords", []), text)
     if not soft:
         proto = str(event.get("protocol") or event.get("type") or "").lower()
         soft = bool(proto and ind.get("protocols") and proto in ind["protocols"])

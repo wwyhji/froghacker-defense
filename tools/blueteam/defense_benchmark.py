@@ -30,6 +30,13 @@ def _load_normal_events(manifest_path: str) -> List[dict]:
     return data.get("normal_events", [])
 
 
+def _load_real_attacks(manifest_path: str) -> List[dict]:
+    import yaml
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return data.get("real_attacks", [])
+
+
 def _gen_positive_event(sig: dict) -> dict:
     """从 SIGNATURE.indicators 生成一个能命中该规则的事件（自我验证）。"""
     ind = sig.get("indicators", {})
@@ -72,18 +79,46 @@ class RuleResult:
 
 
 @dataclass
-class DefenseBenchmarkReport:
-    """defense 检测规则基准总报告。"""
-    rules: List[RuleResult] = field(default_factory=list)
+class RealAttackResult:
+    """真实攻击事件对 IOC 真实性的验证结果。
+
+    真实攻击事件应命中其 target_rule（否则 IOC 不真实 / 数据源错位 / 漏报），
+    且不应命中其它规则（否则误报）。
+    """
+    name: str = ""
+    target_rule: str = ""
+    hit: bool = False                        # 目标规则是否命中真实攻击
+    false_positive_on: List[str] = field(default_factory=list)  # 误报的其他规则
 
     @property
     def passed(self) -> bool:
-        return all(r.passed for r in self.rules)
+        return self.hit and not self.false_positive_on
+
+    def to_dict(self) -> dict:
+        return {
+            "name": self.name,
+            "target_rule": self.target_rule,
+            "hit": self.hit,
+            "false_positive_on": self.false_positive_on,
+            "passed": self.passed,
+        }
+
+
+@dataclass
+class DefenseBenchmarkReport:
+    """defense 检测规则基准总报告。"""
+    rules: List[RuleResult] = field(default_factory=list)
+    real_attacks: List[RealAttackResult] = field(default_factory=list)
+
+    @property
+    def passed(self) -> bool:
+        return all(r.passed for r in self.rules) and all(a.passed for a in self.real_attacks)
 
     def to_dict(self) -> dict:
         return {
             "passed": self.passed,
             "rules": [r.to_dict() for r in self.rules],
+            "real_attacks": [a.to_dict() for a in self.real_attacks],
         }
 
     def render(self) -> str:
@@ -102,6 +137,21 @@ class DefenseBenchmarkReport:
         n_miss = sum(1 for r in self.rules if not r.positive_hit)
         lines.append("")
         lines.append(f"结果: {n_pass}/{len(self.rules)} 通过 | 漏报 {n_miss} | 误报 {n_fp}")
+
+        # 真实攻击 IOC 真实性节（real_attacks 应命中目标规则，且不误报其它规则）
+        if self.real_attacks:
+            lines.append("")
+            lines.append(f"真实攻击 IOC 真实性 — {len(self.real_attacks)} 个真实攻击事件")
+            lines.append("-" * 70)
+            lines.append("真实攻击事件".ljust(26) + "目标规则".ljust(16) + "命中" + "误报(其它规则)")
+            for a in self.real_attacks:
+                fp = ",".join(a.false_positive_on) if a.false_positive_on else "-"
+                hit = "命中" if a.hit else "漏报"
+                lines.append(a.name.ljust(26) + a.target_rule.ljust(16) + hit + fp)
+            n_ra_pass = sum(1 for a in self.real_attacks if a.passed)
+            n_ra_miss = sum(1 for a in self.real_attacks if not a.hit)
+            lines.append("")
+            lines.append(f"真实攻击: {n_ra_pass}/{len(self.real_attacks)} 通过 | 漏报 {n_ra_miss} (IOC 不真实/数据源错位)")
         return "\n".join(lines)
 
 
@@ -141,6 +191,35 @@ def run_benchmark(manifest_path: str = "") -> DefenseBenchmarkReport:
             attack_type=attack_type,
             domain=domain,
             positive_hit=positive_hit,
+            false_positive_on=fp,
+        ))
+
+    # 真实攻击 IOC 真实性：real_attacks 应命中 target_rule（否则 IOC 不真实），
+    # 且不应命中其它规则（否则误报）。
+    real_attacks = _load_real_attacks(manifest_path)
+    for ra in real_attacks:
+        ev = ra.get("event", {})
+        target_name = ra.get("target_rule", "")
+        target_rule = engine._rules.get(target_name)
+        hit = False
+        if target_rule:
+            try:
+                hit = bool(target_rule["detect"](ev))
+            except Exception:
+                hit = False
+        fp = []
+        for at, rule in engine._rules.items():
+            if at == target_name:
+                continue
+            try:
+                if rule["detect"](ev):
+                    fp.append(at)
+            except Exception:
+                continue
+        report.real_attacks.append(RealAttackResult(
+            name=ra.get("name", ""),
+            target_rule=target_name,
+            hit=hit,
             false_positive_on=fp,
         ))
 

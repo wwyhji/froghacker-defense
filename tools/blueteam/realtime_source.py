@@ -171,6 +171,9 @@ class RealtimeEventSource:
         provider = provider_el.get("Name", "") if provider_el is not None else ""
         time = sys_el.findtext(f"{_NS}TimeCreated", "")
         data_items = [d.text or "" for d in root.iter(f"{_NS}Data") if d.text]
+        # 保留 Data 的 Name 属性（如 IpAddress/TargetUserName），供区分源/目标
+        data_map = {d.get("Name", ""): (d.text or "")
+                    for d in root.iter(f"{_NS}Data") if d.get("Name")}
         return {
             "event_id": event_id,
             "level": level,
@@ -178,6 +181,7 @@ class RealtimeEventSource:
             "time": time,
             "channel": self.channel,
             "data": data_items,
+            "data_map": data_map,
         }
 
     # ── 清理 ────────────────────────────────────────────────────

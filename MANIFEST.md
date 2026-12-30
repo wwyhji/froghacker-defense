@@ -9,7 +9,7 @@
 
 | 模块 | 能力 |
 |------|------|
-| `detection_engine.py` | 统一加载 62 条 `detect_*.py` 规则，多特征事件检测 |
+| `detection_engine.py` | 统一加载 63 条 `detect_*.py` 规则，多特征事件检测 |
 | `honeypot.py` + `honeypot/` | 蜜罐部署/检测/分析/管理（7 型） |
 | `ids.py` | IDS 规则生成与导出 |
 | `firewall.py` | 防火墙规则基线/封 IP |
@@ -28,13 +28,15 @@
 | `honeytoken.py` | 金丝雀诱饵（账号/凭证/文件/URL） |
 | `yara_engine.py` | 轻量 YARA 特征匹配（22 规则） |
 | `block_backend.py` | 封 IP 后端抽象（可注入，dynamic_defense 依赖） |
+| `soar.py` | SOAR 编排骨架（Playbook: trigger + 动作序列，复用 dynamic_defense） |
+| `defense_matcher.py` | 检测规则共享的 `keyword_hit`（词边界匹配，防子串误报） |
 | `sysmon-config.xml` | Sysmon 配置 |
 
-### 检测规则（62 条，8 域）
+### 检测规则（63 条，8 域）
 
 | 域 | 数量 | 覆盖 |
 |----|------|------|
-| ad_attack | 9 | ADCS/DCSync/Kerberos/NTLM/BloodHound/... |
+| ad_attack | 10 | ADCS/DCSync/Kerberos/NTLM/BloodHound/横向移动/... |
 | ai_security | 17 | Prompt注入/Jailbreak/Agent劫持/模型攻击/MCP工具滥用/记忆投毒/非人类身份/供应链/无界消耗/... |
 | ics | 8 | Modbus/DNP3/PLC/SCADA/... |
 | mobile | 8 | APK/iOS/Frida/恶意软件/... |
@@ -42,6 +44,10 @@
 | windows | 4 | LSASS/PowerShell/UAC/WMI |
 | blueteam | 5 | C2/Exfil/Lateral/网络侦察/数据收集 |
 | web | 5 | LFI/SQLi/Webshell/二次编码/敏感文件 |
+
+### 基准数据（`data/defense/`）
+
+- `benchmark.yaml` — `run_benchmark()` 清单：normal_events（8 条防误报）+ real_attacks（6 条真实攻击 IOC 真实性）
 
 ### 轻依赖（`tools/core/`）
 
@@ -84,3 +90,13 @@
 - 新增 2 条检测规则：`detect_recon_scan.py`（TA0043 网络侦察）、`detect_data_staging.py`（TA0009 数据收集）。总规则数 60 → 62。
 - `dynamic_defense.py` 接入 `block_backend` 可注入后端（默认 Windows 防火墙，行为不变）。
 - 剥离说明：`detect_*` 规则的 `keyword_hit` 依赖已内联为朴素子串匹配（与既有规则一致），`swallow_trap` 残留改为 `pass`。
+
+### 2026-12-30 同步主仓更新
+
+- 新增 `defense_matcher.py`（keyword_hit 词边界匹配），40+ 条规则接入；规则 IOC 补全（dcsync GUID / lsass Sysmon 10 / C2 `-nop` / powershell_exec 去 `powershell` / mobile_malware `rat` → 具体家族）。
+- 新增 `detect_ad_lateral.py`（TA0008），总规则数 62 → 63。
+- 新增 `soar.py`（SOAR Playbook 编排骨架，仅依赖 dynamic_defense）。
+- `defense_benchmark.py` 新增 real_attacks 段 + `data/defense/benchmark.yaml`。
+- `realtime_source.py` 事件保留 `data_map`。
+- OWASP 规则 `improper_output_handling` / `sensitive_info_disclosure` 收敛过宽关键词（真实攻击基准不再误报）。
+- 仍剥离：`rule_gauge.py`（依赖 behavior_chain/coverage_homology 专利04）、`alert_sequence.py`（依赖 behavior_chain/root_cause/alert_cluster）、`realtime_monitor.py`（依赖 analytics.math_parser）、`dns_security.py`（信息论度量属专利04 范畴）。

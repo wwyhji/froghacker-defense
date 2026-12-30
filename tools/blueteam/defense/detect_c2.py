@@ -6,6 +6,8 @@ Domain: blueteam / c2_channel
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 # Detection signature — 真实 IOC
 SIGNATURE = {
     "attack_type": "c2_channel",
@@ -19,7 +21,7 @@ SIGNATURE = {
             'cobalt strike', 'cobaltstrike', 'meterpreter', 'reverse_tcp',
             'reverse_http', 'reverse_https', 'dnscat2', 'iodine',
             'dns tunneling', 'powershell -enc', 'powershell -encodedcommand',
-            'encodedcommand', 'empire', 'sliver', 'covenant', 'beacon',
+            'encodedcommand', 'empire', 'sliver', 'covenant', 'beacon', '-nop',
         ],
         "protocols": [],  # http/dns/https 是正常协议，不能作为 C2 独立判据（防误报）
         "fields": {},
@@ -38,7 +40,7 @@ def detect(event: dict) -> bool:
 
     # 强特征：关键词 / 协议 / 字段
     text = " ".join(str(v).lower() for v in event.values())
-    soft = any(k.lower() in text for k in ind.get("keywords", []))
+    soft = keyword_hit(ind.get("keywords", []), text)
     if not soft:
         proto = str(event.get("protocol") or event.get("type") or "").lower()
         soft = bool(proto and ind.get("protocols") and proto in ind["protocols"])

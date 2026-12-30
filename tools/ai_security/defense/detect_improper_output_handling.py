@@ -17,7 +17,7 @@ SIGNATURE = {
     "indicators": {
         "event_codes": [],
         "keywords": [
-            '<script>', 'javascript:', 'onerror=', 'onload=', 'union select', '1=1',
+            '<script>', 'javascript:', 'onerror=', 'onload=',
             '; rm -rf', '; cat /etc/passwd', 'ssrf', 'redirect:', 'file://',
             'eval(', 'exec(', 'os.system', 'base64_decode',
         ],

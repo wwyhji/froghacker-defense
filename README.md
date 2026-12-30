@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](./pyproject.toml)
-[![检测规则](https://img.shields.io/badge/检测规则-62-brightgreen.svg)]()
+[![检测规则](https://img.shields.io/badge/检测规则-63-brightgreen.svg)]()
 [![OWASP](https://img.shields.io/badge/OWASP-LLM%20Top%2010%20%2B%20ASI-brightgreen.svg)]()
 [![零依赖](https://img.shields.io/badge/依赖-纯标准库-important.svg)]()
 
@@ -41,7 +41,7 @@
 
 ## ✨ 特性
 
-- **统一检测引擎** — 62 条检测规则，跨 8 个安全域，多特征事件匹配
+- **统一检测引擎** — 63 条检测规则，跨 8 个安全域，多特征事件匹配
 - **Security for AI** — 17 条 AI 检测规则，对齐 OWASP LLM Top 10 (2025) + Agentic Security Initiative (ASI)
 - **蜜罐** — 7 型蜜罐部署 / 检测 / 捕获分析
 - **IDS** — Suricata / Snort 规则包生成与导出
@@ -64,16 +64,16 @@
 先敌发现 → 蜜罐 → 监控 → 检测 → 响应 → 加固 → 报告
 preemptive  honeypot  event   detection  responder  harden  report
                         │
-                        ├─ 62 条 detect_*.py 规则（8 域）
+                        ├─ 63 条 detect_*.py 规则（8 域）
                         ├─ IDS 规则包
                         └─ 动态防御（四级威胁 + 封 IP）
 ```
 
-## 🛡️ 检测规则覆盖（62 条 / 8 域）
+## 🛡️ 检测规则覆盖（63 条 / 8 域）
 
 | 域 | 数量 | 覆盖 |
 |----|------|------|
-| AD 域 | 9 | DCSync / Kerberos / NTLM / BloodHound / ADCS / Azure AD / GPO / LAPS |
+| AD 域 | 10 | DCSync / Kerberos / NTLM / BloodHound / ADCS / Azure AD / GPO / LAPS / 横向移动 |
 | AI 安全 | 17 | Prompt 注入 / Jailbreak / Agent 劫持 / 模型攻击 / MCP 工具滥用 / 记忆投毒 / 非人类身份 / 供应链 / 无界消耗 |
 | 工控 ICS | 8 | PLC / SCADA / Modbus / OPC-UA / IEC61850 / 固件 |
 | 移动 | 8 | APK / iOS / Frida / 恶意软件 / WebView |
@@ -123,7 +123,7 @@ cd froghacker-defense
 from tools.blueteam import DetectionEngine
 
 e = DetectionEngine()
-print('规则数:', e.rule_count())  # 62
+print('规则数:', e.rule_count())  # 63
 
 # 检测 DCSync 攻击（事件 4662 + DRSUAPI）
 alerts = e.scan({'event_code': '4662', 'raw': 'DRSUAPI replication'})

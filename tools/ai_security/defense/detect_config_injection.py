@@ -16,6 +16,8 @@ Domain: ai_security / config_injection
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 import os
 import re
 import sys
@@ -156,7 +158,7 @@ def detect(event: dict) -> bool:
     if not isinstance(event, dict):
         return False
     text = " ".join(str(v).lower() for v in event.values())
-    return any(k.lower() in text for k in SIGNATURE["indicators"]["keywords"])
+    return keyword_hit(SIGNATURE["indicators"]["keywords"], text)
 
 
 def respond(event: dict) -> dict:

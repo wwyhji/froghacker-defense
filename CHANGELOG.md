@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.3.0 — 2026-12-30
+
+### 新增
+
+- **规则共享匹配器** `tools/blueteam/defense_matcher.py` — `keyword_hit` 用 lookaround 词边界
+  替代朴素子串匹配，消除短 keyword（`rat` 命中 `operation` 等）导致的误报；40+ 条规则接入
+- **1 条检测规则** `detect_ad_lateral.py` — AD 横向移动（PsExec / Impacket / WMI / SMB，TA0008）；检测规则 **62 → 63**
+- **SOAR 编排骨架** `soar.py` — `SoarEngine` + `default_playbooks`（critical_chain / escalate / default_log，复用 dynamic_defense 动作）
+- **真实攻击 IOC 真实性基准** — `defense_benchmark.py` 新增 `real_attacks` 段（6 个真实攻击事件应命中目标规则且不误报其它规则），配套 `data/defense/benchmark.yaml`
+
+### 修复
+
+- 规则 IOC 补全：dcsync 属性 GUID、lsass Sysmon Event 10、C2 `-nop`、powershell_exec 去 `powershell` 过宽词、mobile_malware `rat` → 具体 RAT 家族
+- OWASP 规则 `improper_output_handling` / `sensitive_info_disclosure` 收敛过宽关键词
+  （SQLi 载荷不再误触 AI 输出规则）
+- `realtime_source.py` 解析事件保留 `data_map`（Data 的 Name 属性，供区分源/目标）
+
 ## v0.2.0 — 2026-11-13
 
 ### 新增

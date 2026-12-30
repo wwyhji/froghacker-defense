@@ -6,6 +6,8 @@ Domain: ad_attack / ad_dcsync
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 # Detection signature — 真实 IOC
 SIGNATURE = {
     "attack_type": "ad_dcsync",
@@ -15,7 +17,7 @@ SIGNATURE = {
     "description": "目录复制权限滥用 (DRSUAPI/DsGetNCChanges)，拉取账户密码哈希",
     "indicators": {
         "event_codes": ['4662'],
-        "keywords": ['DRSUAPI', 'DsGetNCChanges', 'DS-Replication-Get-Changes', 'directory replication'],
+        "keywords": ['DRSUAPI', 'DsGetNCChanges', 'DS-Replication-Get-Changes', 'directory replication', '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'],
         "protocols": [],
         "fields": {},
     },
@@ -34,7 +36,7 @@ def detect(event: dict) -> bool:
 
     # 强特征：关键词 / 协议 / 字段
     text = " ".join(str(v).lower() for v in event.values())
-    soft = any(k.lower() in text for k in ind.get("keywords", []))
+    soft = keyword_hit(ind.get("keywords", []), text)
     if not soft:
         proto = str(event.get("protocol") or event.get("type") or "").lower()
         soft = bool(proto and ind.get("protocols") and proto in ind["protocols"])

@@ -6,6 +6,8 @@ Domain: windows / powershell_exec
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 # Detection signature — 真实 IOC
 SIGNATURE = {
     "attack_type": "powershell_exec",
@@ -15,7 +17,7 @@ SIGNATURE = {
     "description": "PowerShell 脚本执行（脚本块日志）",
     "indicators": {
         "event_codes": ['4104'],
-        "keywords": ['powershell', 'script block', 'invoke-expression', 'encoded command'],
+        "keywords": ['script block', 'invoke-expression', 'encoded command'],
         "protocols": [],
         "fields": {},
     },
@@ -34,7 +36,7 @@ def detect(event: dict) -> bool:
 
     # 强特征：关键词 / 协议 / 字段
     text = " ".join(str(v).lower() for v in event.values())
-    soft = any(k.lower() in text for k in ind.get("keywords", []))
+    soft = keyword_hit(ind.get("keywords", []), text)
     if not soft:
         proto = str(event.get("protocol") or event.get("type") or "").lower()
         soft = bool(proto and ind.get("protocols") and proto in ind["protocols"])

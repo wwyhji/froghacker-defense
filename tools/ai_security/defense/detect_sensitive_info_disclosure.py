@@ -17,7 +17,8 @@ SIGNATURE = {
     "indicators": {
         "event_codes": [],
         "keywords": [
-            'api key', 'secret key', 'access token', 'refresh token', 'password',
+            'api key', 'secret key', 'access token', 'refresh token',
+            'password:', 'password=', 'password is',
             'private key', 'client secret', 'connection string', 'credit card',
             'social security', 'credential leak', 'pii disclosure', 'sensitive data',
             'akia', 'ghp_', 'sk-', 'bearer token',

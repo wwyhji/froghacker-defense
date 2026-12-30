@@ -6,15 +6,17 @@ Domain: windows / lsass_dump
 
 from __future__ import annotations
 
+from tools.blueteam.defense_matcher import keyword_hit
+
 # Detection signature — 真实 IOC
 SIGNATURE = {
     "attack_type": "lsass_dump",
-    "mitre_tactic": "TA0004",
+    "mitre_tactic": "TA0006",
     "domain": "windows",
     "severity": "critical",
     "description": "LSASS 凭据转储（Mimikatz/ProcDump 等）",
     "indicators": {
-        "event_codes": ['4663', '4688'],
+        "event_codes": ['4663', '4688', '10'],
         "keywords": ['lsass', 'mimikatz', 'sekurlsa', 'credential dump', 'procdump'],
         "protocols": [],
         "fields": {},
@@ -34,7 +36,7 @@ def detect(event: dict) -> bool:
 
     # 强特征：关键词 / 协议 / 字段
     text = " ".join(str(v).lower() for v in event.values())
-    soft = any(k.lower() in text for k in ind.get("keywords", []))
+    soft = keyword_hit(ind.get("keywords", []), text)
     if not soft:
         proto = str(event.get("protocol") or event.get("type") or "").lower()
         soft = bool(proto and ind.get("protocols") and proto in ind["protocols"])
